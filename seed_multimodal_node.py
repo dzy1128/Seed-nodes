@@ -111,7 +111,16 @@ class DoubaoSeedMultimodal:
                     {
                         "default": 4096,
                         "min": 1,
-                        "max": 65536,
+                        "max": 131072,
+                        "step": 8,
+                    },
+                ),
+                "timeout": (
+                    "INT",
+                    {
+                        "default": DEFAULT_TIMEOUT,
+                        "min": 1,
+                        "max": 3600,
                         "step": 1,
                     },
                 ),
@@ -321,7 +330,7 @@ class DoubaoSeedMultimodal:
         ]
         return any(keyword in lowered for keyword in keywords)
 
-    def _post_chat_completions(self, url, api_key, payload):
+    def _post_chat_completions(self, url, api_key, payload, timeout):
         response = requests.post(
             url,
             headers={
@@ -329,7 +338,7 @@ class DoubaoSeedMultimodal:
                 "Content-Type": "application/json",
             },
             json=payload,
-            timeout=DEFAULT_TIMEOUT,
+            timeout=timeout,
         )
         return response
 
@@ -342,6 +351,7 @@ class DoubaoSeedMultimodal:
         content,
         temperature,
         max_completion_tokens,
+        timeout,
         enable_thinking,
     ):
         chat_url = f"{_normalize_base_url(base_url)}/chat/completions"
@@ -358,7 +368,7 @@ class DoubaoSeedMultimodal:
                 max_completion_tokens=max_completion_tokens,
                 enable_thinking=enable_thinking,
             )
-            response = self._post_chat_completions(chat_url, api_key, payload)
+            response = self._post_chat_completions(chat_url, api_key, payload, timeout)
 
             if response.ok:
                 return response.json(), model_id, attempt_logs
@@ -424,6 +434,7 @@ class DoubaoSeedMultimodal:
         user_prompt,
         temperature,
         max_completion_tokens,
+        timeout,
         enable_thinking,
         image_detail,
         image=None,
@@ -455,6 +466,7 @@ class DoubaoSeedMultimodal:
                 content=content,
                 temperature=temperature,
                 max_completion_tokens=max_completion_tokens,
+                timeout=timeout,
                 enable_thinking=enable_thinking,
             )
 
@@ -472,6 +484,7 @@ class DoubaoSeedMultimodal:
                 f"用户提示词: {final_user_prompt if final_user_prompt else '(空)'}",
                 f"温度: {temperature}",
                 f"最大输出 Token: {max_completion_tokens}",
+                f"超时: {timeout}s",
                 f"深度思考: {'开启' if enable_thinking else '关闭'}",
             ]
 
